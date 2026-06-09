@@ -55,6 +55,38 @@ npm run build
 docker-compose up -d
 ```
 
+### CI 自动化校验
+项目配置了 GitHub Actions CI 流水线，在以下场景自动触发：
+- **push 到 main 分支**
+- **向 main 分支发起 pull_request**
+
+CI 流水线包含以下步骤：
+1. 代码检出（checkout）
+2. Node.js 18 环境搭建
+3. `npm ci` 安装依赖
+4. `npm run build` 生产构建
+5. Docker 镜像构建
+6. 容器启动 + smoke test（探测 `http://localhost:8080/` 返回 200）
+7. 容器清理
+
+### 本地复现 Smoke Test
+```bash
+# 构建镜像
+docker build -t florist-training-sim .
+
+# 启动容器
+docker run -d -p 8080:80 --name florist-sim florist-training-sim
+
+# 等待服务就绪（约 3 秒）
+sleep 3
+
+# 执行 smoke test（期望返回 200）
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/
+
+# 清理容器
+docker stop florist-sim && docker rm florist-sim
+```
+
 ---
 
 ## 操作指南
